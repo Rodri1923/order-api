@@ -1,0 +1,649 @@
+{
+  "info": {
+    "name": "Order API",
+    "description": "Tests de la Order API (GET/POST /orders). Correr con la API recien iniciada (los datos viven en memoria). Ver docs/POSTMAN.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Flujo encadenado (correr en orden)",
+      "item": [
+        {
+          "name": "Listar pedidos (API vacia)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Es un array vacio al arrancar', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.be.an('array').that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "Con la API recien iniciada no hay pedidos.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear pedido valido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schemaOrden = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'estado', 'total', 'items'],",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    estado: { type: 'string' },",
+                  "    total: { type: 'number' },",
+                  "    items: {",
+                  "      type: 'array',",
+                  "      items: {",
+                  "        type: 'object',",
+                  "        required: ['nombreProducto', 'cantidad', 'precio'],",
+                  "        properties: {",
+                  "          nombreProducto: { type: 'string' },",
+                  "          cantidad: { type: 'integer' },",
+                  "          precio: { type: 'number' }",
+                  "        }",
+                  "      }",
+                  "    }",
+                  "  }",
+                  "};",
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('La respuesta es JSON', () => pm.response.to.be.json);",
+                  "pm.test('El body cumple el esquema', () => pm.response.to.have.jsonSchema(schemaOrden));",
+                  "const orden = pm.response.json();",
+                  "pm.test('Valores: id 1, estado Pendiente, total 2x100 + 1x50 = 250', () => {",
+                  "  pm.expect(orden.id).to.eql(1);",
+                  "  pm.expect(orden.estado).to.eql('Pendiente');",
+                  "  pm.expect(orden.total).to.eql(250);",
+                  "  pm.expect(orden.items).to.have.lengthOf(2);",
+                  "  pm.expect(orden.items[0].nombreProducto).to.eql('Teclado');",
+                  "});",
+                  "// Guardamos datos para usarlos en los requests siguientes",
+                  "pm.environment.set('orderId', orden.id);",
+                  "pm.environment.set('orderTotal', orden.total);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Crea un pedido con 2 items. Guarda id y total en variables del environment.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"nombreProducto\": \"Teclado\",\n      \"cantidad\": 2,\n      \"precio\": 100\n    },\n    {\n      \"nombreProducto\": \"Mouse\",\n      \"cantidad\": 1,\n      \"precio\": 50\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear segundo pedido (id incrementa)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const orden = pm.response.json();",
+                  "pm.test('El id es el anterior + 1', () => {",
+                  "  const idAnterior = Number(pm.environment.get('orderId'));",
+                  "  pm.expect(orden.id).to.eql(idAnterior + 1);",
+                  "});",
+                  "pm.test('Total con decimales: 3 x 19.99 = 59.97', () => pm.expect(orden.total).to.eql(59.97));",
+                  "pm.environment.set('secondOrderId', orden.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Usa la variable orderId del request anterior.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"nombreProducto\": \"Cable\",\n      \"cantidad\": 3,\n      \"precio\": 19.99\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar pedidos (contiene los creados)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json();",
+                  "pm.test('Hay exactamente 2 pedidos', () => pm.expect(lista).to.have.lengthOf(2));",
+                  "pm.test('El primer pedido creado esta en la lista con su total', () => {",
+                  "  const id = Number(pm.environment.get('orderId'));",
+                  "  const total = Number(pm.environment.get('orderTotal'));",
+                  "  const orden = lista.find(o => o.id === id);",
+                  "  pm.expect(orden, 'pedido con id ' + id).to.exist;",
+                  "  pm.expect(orden.total).to.eql(total);",
+                  "});",
+                  "pm.test('El segundo pedido tambien esta', () => {",
+                  "  const id = Number(pm.environment.get('secondOrderId'));",
+                  "  pm.expect(lista.map(o => o.id)).to.include(id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "Verifica que lo creado en los requests anteriores aparece en el listado.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Casos negativos",
+      "item": [
+        {
+          "name": "Items vacio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Devuelve el mensaje de error esperado', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"El carrito debe contener al menos un producto.\");",
+                  "});",
+                  "pm.test('Respuesta en formato JSON', () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Caso negativo: la API debe rechazar el pedido con 400 y un mensaje claro.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sin campo items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Devuelve el mensaje de error esperado', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"El carrito debe contener al menos un producto.\");",
+                  "});",
+                  "pm.test('Respuesta en formato JSON', () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Caso negativo: la API debe rechazar el pedido con 400 y un mensaje claro.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cantidad = 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Devuelve el mensaje de error esperado', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"La cantidad de cada producto debe ser mayor a cero.\");",
+                  "});",
+                  "pm.test('Respuesta en formato JSON', () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Caso negativo: la API debe rechazar el pedido con 400 y un mensaje claro.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"nombreProducto\": \"A\",\n      \"cantidad\": 0,\n      \"precio\": 10\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cantidad negativa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Devuelve el mensaje de error esperado', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"La cantidad de cada producto debe ser mayor a cero.\");",
+                  "});",
+                  "pm.test('Respuesta en formato JSON', () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Caso negativo: la API debe rechazar el pedido con 400 y un mensaje claro.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"nombreProducto\": \"A\",\n      \"cantidad\": -1,\n      \"precio\": 10\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Precio = 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Devuelve el mensaje de error esperado', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"El precio de cada producto debe ser mayor a cero.\");",
+                  "});",
+                  "pm.test('Respuesta en formato JSON', () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Caso negativo: la API debe rechazar el pedido con 400 y un mensaje claro.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"nombreProducto\": \"A\",\n      \"cantidad\": 1,\n      \"precio\": 0\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Precio negativo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Devuelve el mensaje de error esperado', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql(\"El precio de cada producto debe ser mayor a cero.\");",
+                  "});",
+                  "pm.test('Respuesta en formato JSON', () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Caso negativo: la API debe rechazar el pedido con 400 y un mensaje claro.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"nombreProducto\": \"A\",\n      \"cantidad\": 1,\n      \"precio\": -5\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "JSON mal formado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "El framework (ASP.NET) rechaza el JSON invalido antes de llegar al servicio.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"items\": [ "
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tipo de dato incorrecto (cantidad como texto)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Cantidad deberia ser entero; el framework responde 400.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"items\": [ { \"nombreProducto\": \"A\", \"cantidad\": \"muchos\", \"precio\": 10 } ] }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pedido rechazado no se guarda",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Siguen siendo 2 pedidos (los rechazados no se guardaron)', () => {",
+                  "  pm.expect(pm.response.json()).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "Despues de todos los 400, el listado no cambio.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Rutas inexistentes",
+      "item": [
+        {
+          "name": "GET /orders/{id} no existe (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "La API no tiene endpoint por id: devuelve 404.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /orders/999 (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "Id inexistente.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE /orders (405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 405 Method Not Allowed', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "description": "La ruta existe pero no admite DELETE.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
