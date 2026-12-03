@@ -79,3 +79,6 @@ Puntaje actual: ver el job *Mutation testing* de la última [corrida de CI](http
 ## 👤 Autor
 **Rodrigo Navone**
 [GitHub](https://github.com/Rodri1923) · [LinkedIn](https://www.linkedin.com/in/rodrigonavone)
+
+## 📄 Licencia
+MIT — ver [LICENSE](LICENSE).
