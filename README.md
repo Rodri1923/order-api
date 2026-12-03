@@ -65,6 +65,13 @@ dotnet test
 | Unit tests (`CarritoServiceTests`) | Total = quantity × price, boundary values (0 and negatives are rejected), consecutive ids, initial status, failed orders are not stored |
 | Integration tests (`CarritoControllerTests`) | Real HTTP calls against the API in memory: 200 / 400 status codes, response body, error message, `GET /orders` |
 
+### API tests with Postman / Newman
+A versioned Postman collection (`postman/`) covers both endpoints: status codes, schema and values, negative cases and a chained flow. With the API running on a fresh start:
+```bash
+npx newman run postman/OrderApi.postman_collection.json -e postman/local.postman_environment.json
+```
+Details in [docs/POSTMAN.md](docs/POSTMAN.md) (Spanish).
+
 ### Mutation testing
 Passing tests only prove the code works today. Mutation testing checks the tests themselves: [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) introduces small bugs (mutants) in the code, such as turning `<=` into `<`, and re-runs the suite. If a test fails, the mutant is "killed".
 
