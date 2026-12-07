@@ -21,13 +21,14 @@ public class CarritoControllerTests
     };
 
     [Fact]
-    public async Task Post_CarritoValido_ReturnsOk()
+    public async Task Post_CarritoValido_ReturnsCreated()
     {
         var client = NuevoCliente();
 
         var response = await client.PostAsJsonAsync("/orders", CarritoValido());
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.EndsWith("/orders/1", response.Headers.Location?.AbsolutePath);
     }
 
     [Fact]
@@ -119,5 +120,50 @@ public class CarritoControllerTests
         Assert.Equal(2, todos.Count);
         Assert.Equal(new[] { 1, 2 }, todos.Select(c => c.Id));
         Assert.Equal(new[] { 10m, 30m }, todos.Select(c => c.Total));
+    }
+
+    [Fact]
+    public async Task Post_IgnoraEstadoYTotalQueMandaElCliente()
+    {
+        var client = NuevoCliente();
+        var body = new
+        {
+            id = 99,
+            estado = "Pagado",
+            total = 1m,
+            items = new[] { new { nombreProducto = "A", cantidad = 2, precio = 100m } }
+        };
+
+        var response = await client.PostAsJsonAsync("/orders", body);
+        var creado = await response.Content.ReadFromJsonAsync<Carrito>();
+
+        Assert.NotNull(creado);
+        Assert.Equal(1, creado.Id);
+        Assert.Equal("Pendiente", creado.Estado);
+        Assert.Equal(200m, creado.Total);
+    }
+
+    [Fact]
+    public async Task GetPorId_Existente_DevuelveElPedido()
+    {
+        var client = NuevoCliente();
+        await client.PostAsJsonAsync("/orders", CarritoValido(cantidad: 3, precio: 10));
+
+        var response = await client.GetAsync("/orders/1");
+        var pedido = await response.Content.ReadFromJsonAsync<Carrito>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(pedido);
+        Assert.Equal(30m, pedido.Total);
+    }
+
+    [Fact]
+    public async Task GetPorId_Inexistente_ReturnsNotFound()
+    {
+        var client = NuevoCliente();
+
+        var response = await client.GetAsync("/orders/42");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

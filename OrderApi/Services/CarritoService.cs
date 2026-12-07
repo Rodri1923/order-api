@@ -14,6 +14,12 @@ public class CarritoService
         return _carrito;
     }
 
+    // Buscar un carrito por id (null si no existe)
+    public Carrito? GetById(int id)
+    {
+        return _carrito.FirstOrDefault(c => c.Id == id);
+    }
+
     // Crear un nuevo carrito
     public Carrito Create(Carrito carro)
     {

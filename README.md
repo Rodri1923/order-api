@@ -37,13 +37,14 @@ Clone the repo and run from the project root:
 ```bash
 dotnet run --project OrderApi
 ```
-The API starts at `http://localhost:5285`.
+The API starts at `http://localhost:5285`. In Development, interactive docs (try the endpoints from the browser) are at **http://localhost:5285/scalar** and the OpenAPI spec at `/openapi/v1.json`.
 
 ### Endpoints
 | Method | Route     | Description         |
 |--------|-----------|----------------------|
 | GET    | `/orders` | List all orders      |
-| POST   | `/orders` | Create a new order    |
+| GET    | `/orders/{id}` | Get one order (404 if it doesn't exist) |
+| POST   | `/orders` | Create a new order (201 Created + `Location` header) |
 
 Example `POST /orders` body:
 ```json
@@ -54,16 +55,30 @@ Example `POST /orders` body:
 }
 ```
 
+Example with `curl`:
+```bash
+curl -i -X POST http://localhost:5285/orders \
+  -H "Content-Type: application/json" \
+  -d '{"items":[{"nombreProducto":"A","cantidad":2,"precio":100}]}'
+```
+```
+HTTP/1.1 201 Created
+Location: http://localhost:5285/orders/1
+
+{"id":1,"estado":"Pendiente","total":200,"items":[{"nombreProducto":"A","cantidad":2,"precio":100}]}
+```
+`id`, `estado` and `total` are set by the server: if the client sends them, they are ignored. Invalid input returns `400` with `{"error": "..."}`.
+
 ## 🧪 Testing
 ```bash
 dotnet test
 ```
-32 automated tests, run on every push by GitHub Actions:
+35 automated tests, run on every push by GitHub Actions:
 
 | Type | What it checks |
 |------|----------------|
 | Unit tests (`CarritoServiceTests`) | Total = quantity × price, boundary values (0 and negatives are rejected), consecutive ids, initial status, failed orders are not stored |
-| Integration tests (`CarritoControllerTests`) | Real HTTP calls against the API in memory: 200 / 400 status codes, response body, error message, `GET /orders` |
+| Integration tests (`CarritoControllerTests`) | Real HTTP calls against the API in memory: 200 / 201 / 400 / 404 status codes, response body, error message, `GET /orders`, `GET /orders/{id}` |
 
 ### API tests with Postman / Newman
 A versioned Postman collection (`postman/`) covers both endpoints: status codes, schema and values, negative cases and a chained flow. With the API running on a fresh start:
