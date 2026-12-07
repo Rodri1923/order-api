@@ -87,7 +87,7 @@ dotnet tool install --global dotnet-stryker
 cd OrderApi.Tests
 dotnet stryker
 ```
-Puntaje actual: ver el job *Mutation testing* de la última [corrida de CI](https://github.com/Rodri1923/order-api/actions/workflows/ci.yml) (el reporte HTML queda adjunto como artefacto).
+Puntaje actual: **86,67 %** (última medición, dic 2026). Ver el job *Mutation testing* de la última [corrida de CI](https://github.com/Rodri1923/order-api/actions/workflows/ci.yml) (el reporte HTML queda adjunto como artefacto).
 
 > Nota: los datos se almacenan en memoria y se pierden al reiniciar la aplicación. Persistencia con base de datos es un próximo paso planificado.
 
