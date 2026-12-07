@@ -168,4 +168,29 @@ public class CarritoServiceTests
         Assert.Equal(10m, todos[0].Total);
         Assert.Equal(40m, todos[1].Total);
     }
+
+    // ---------- Concurrencia ----------
+
+    [Fact]
+    public void Create_EnParalelo_NoRepiteIds()
+    {
+        var service = new CarritoService();
+
+        Parallel.For(0, 200, _ => service.Create(CarritoCon(Item(1, 10))));
+
+        var ids = service.GetAll().Select(c => c.Id).ToList();
+        Assert.Equal(200, ids.Count);
+        Assert.Equal(200, ids.Distinct().Count());
+    }
+
+    [Fact]
+    public void GetAll_DevuelveUnaCopia_NoLaListaInterna()
+    {
+        var service = new CarritoService();
+        service.Create(CarritoCon(Item(1, 10)));
+
+        service.GetAll().Clear();
+
+        Assert.Single(service.GetAll());
+    }
 }

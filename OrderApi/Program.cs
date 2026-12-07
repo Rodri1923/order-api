@@ -4,7 +4,7 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Registrar servicios (DI)
-builder.Services.AddSingleton<CarritoService>();
+builder.Services.AddSingleton<ICarritoService, CarritoService>();
 
 // Activar controllers
 builder.Services.AddControllers();
