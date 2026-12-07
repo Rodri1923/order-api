@@ -36,13 +36,14 @@ Cloná el repo y ejecutá desde la raíz del proyecto:
 ```bash
 dotnet run --project OrderApi
 ```
-La API se levanta en `http://localhost:5285`.
+La API se levanta en `http://localhost:5285`. En Development, la documentación interactiva (para probar los endpoints desde el navegador) está en **http://localhost:5285/scalar** y la especificación OpenAPI en `/openapi/v1.json`.
 
 ### Endpoints
 | Método | Ruta      | Descripción              |
 |--------|-----------|----------------------------|
 | GET    | `/orders` | Lista todos los pedidos    |
-| POST   | `/orders` | Crea un nuevo pedido       |
+| GET    | `/orders/{id}` | Devuelve un pedido (404 si no existe) |
+| POST   | `/orders` | Crea un nuevo pedido (201 Created + header `Location`) |
 
 Ejemplo de body para `POST /orders`:
 ```json
@@ -53,16 +54,30 @@ Ejemplo de body para `POST /orders`:
 }
 ```
 
+Ejemplo con `curl`:
+```bash
+curl -i -X POST http://localhost:5285/orders \
+  -H "Content-Type: application/json" \
+  -d '{"items":[{"nombreProducto":"A","cantidad":2,"precio":100}]}'
+```
+```
+HTTP/1.1 201 Created
+Location: http://localhost:5285/orders/1
+
+{"id":1,"estado":"Pendiente","total":200,"items":[{"nombreProducto":"A","cantidad":2,"precio":100}]}
+```
+`id`, `estado` y `total` los asigna el servidor: si el cliente los manda, se ignoran. Una entrada inválida devuelve `400` con `{"error": "..."}`.
+
 ## 🧪 Testing
 ```bash
 dotnet test
 ```
-32 tests automatizados, que GitHub Actions corre en cada push:
+35 tests automatizados, que GitHub Actions corre en cada push:
 
 | Tipo | Qué verifica |
 |------|--------------|
 | Unit tests (`CarritoServiceTests`) | Total = cantidad × precio, valores borde (0 y negativos se rechazan), ids consecutivos, estado inicial, un pedido que falla no se guarda |
-| Integration tests (`CarritoControllerTests`) | Llamadas HTTP reales contra la API en memoria: códigos 200 / 400, cuerpo de la respuesta, mensaje de error, `GET /orders` |
+| Integration tests (`CarritoControllerTests`) | Llamadas HTTP reales contra la API en memoria: códigos 200 / 201 / 400 / 404, cuerpo de la respuesta, mensaje de error, `GET /orders`, `GET /orders/{id}` |
 
 ### Mutation testing
 Que los tests pasen solo prueba que el código funciona hoy. El mutation testing prueba a los tests: [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) mete errores chicos (mutantes) en el código, por ejemplo cambiar `<=` por `<`, y vuelve a correr la suite. Si algún test falla, el mutante queda "muerto".
@@ -72,7 +87,7 @@ dotnet tool install --global dotnet-stryker
 cd OrderApi.Tests
 dotnet stryker
 ```
-Puntaje actual: ver el job *Mutation testing* de la última [corrida de CI](https://github.com/Rodri1923/order-api/actions/workflows/ci.yml) (el reporte HTML queda adjunto como artefacto).
+Puntaje actual: **86,67 %** (última medición, dic 2026). Ver el job *Mutation testing* de la última [corrida de CI](https://github.com/Rodri1923/order-api/actions/workflows/ci.yml) (el reporte HTML queda adjunto como artefacto).
 
 > Nota: los datos se almacenan en memoria y se pierden al reiniciar la aplicación. Persistencia con base de datos es un próximo paso planificado.
 
