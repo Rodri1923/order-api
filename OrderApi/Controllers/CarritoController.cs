@@ -8,9 +8,9 @@ namespace OrderApi.Controllers;
 [Route("orders")]
 public class CarritoController : ControllerBase
 {
-    private readonly CarritoService _service;
+    private readonly ICarritoService _service;
 
-    public CarritoController(CarritoService service)
+    public CarritoController(ICarritoService service)
     {
         _service = service;
     }

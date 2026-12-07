@@ -72,7 +72,7 @@ Location: http://localhost:5285/orders/1
 ```bash
 dotnet test
 ```
-35 tests automatizados, que GitHub Actions corre en cada push:
+37 tests automatizados, que GitHub Actions corre en cada push:
 
 | Tipo | Qué verifica |
 |------|--------------|
