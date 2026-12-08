@@ -8,9 +8,9 @@ namespace OrderApi.Controllers;
 [Route("orders")]
 public class CarritoController : ControllerBase
 {
-    private readonly CarritoService _service;
+    private readonly ICarritoService _service;
 
-    public CarritoController(CarritoService service)
+    public CarritoController(ICarritoService service)
     {
         _service = service;
     }
@@ -21,13 +21,31 @@ public class CarritoController : ControllerBase
         return Ok(_service.GetAll());
     }
 
-    [HttpPost]
-    public IActionResult Create(Carrito carrito)
+    [HttpGet("{id:int}")]
+    public IActionResult GetById(int id)
     {
+        var carrito = _service.GetById(id);
+        return carrito is null ? NotFound(new { error = $"No existe el pedido {id}." }) : Ok(carrito);
+    }
+
+    [HttpPost]
+    public IActionResult Create(CreateOrderRequest request)
+    {
+        // Se mapea a mano: así el cliente no puede fijar Id, Estado ni Total.
+        var carrito = new Carrito
+        {
+            Items = (request.Items ?? new()).Select(i => new Producto
+            {
+                NombreProducto = i.NombreProducto,
+                Cantidad = i.Cantidad,
+                Precio = i.Precio
+            }).ToList()
+        };
+
         try
         {
             var result = _service.Create(carrito);
-            return Ok(result);
+            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
         catch (ArgumentException ex)
         {
