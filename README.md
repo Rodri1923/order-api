@@ -39,6 +39,8 @@ dotnet run --project OrderApi
 ```
 The API starts at `http://localhost:5285`. In Development, interactive docs (try the endpoints from the browser) are at **http://localhost:5285/scalar** and the OpenAPI spec at `/openapi/v1.json`.
 
+![Scalar API docs](docs/scalar.png)
+
 ### Endpoints
 | Method | Route     | Description         |
 |--------|-----------|----------------------|
