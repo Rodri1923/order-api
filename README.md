@@ -53,6 +53,16 @@ http://localhost:5285
 
 ---
 
+## 📖 Documentación interactiva (Scalar)
+
+En Development, la documentación queda en:
+
+http://localhost:5285/scalar/v1
+
+![Scalar API docs](docs/scalar.png)
+
+---
+
 ## 🧪 Ejecutar tests
 
 dotnet test
