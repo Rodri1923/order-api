@@ -83,7 +83,7 @@ dotnet test
 | Integration tests (`CarritoControllerTests`) | Real HTTP calls against the API in memory: 200 / 201 / 400 / 404 status codes, response body, error message, `GET /orders`, `GET /orders/{id}` |
 
 ### API tests with Postman / Newman
-A versioned Postman collection (`postman/`) covers both endpoints: status codes, schema and values, negative cases and a chained flow. With the API running on a fresh start:
+A versioned Postman collection (`postman/`, 46 assertions) covers all three endpoints: status codes, `Location` header, JSON schema and values, negative cases, mass-assignment protection and a chained flow. It also runs in CI (job *Tests de API (Newman)*: build, start the API, health check, Newman, JUnit report as artifact). Locally, with the API running on a fresh start:
 ```bash
 npx newman run postman/OrderApi.postman_collection.json -e postman/local.postman_environment.json
 ```

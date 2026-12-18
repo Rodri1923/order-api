@@ -1,6 +1,6 @@
 # Tests de API con Postman y Newman
 
-Colección de Postman versionada que prueba los dos endpoints de la API (`GET /orders` y `POST /orders`).
+Colección de Postman versionada que prueba los tres endpoints de la API (`GET /orders`, `GET /orders/{id}` y `POST /orders`). **Corre sola en GitHub Actions** (job *Tests de API (Newman)*) en cada push y PR: levanta la API, espera a que responda, ejecuta Newman y sube el reporte JUnit como artifact.
 
 ```
 postman/
@@ -32,8 +32,9 @@ npx newman run postman/OrderApi.postman_collection.json \
 | Request | Qué verifica |
 |---|---|
 | Listar pedidos (API vacía) | `200` y que el body sea un array vacío. |
-| Crear pedido válido | `200`, respuesta JSON, **esquema** del body, y **valores**: `id = 1`, `estado = "Pendiente"`, `total = 2×100 + 1×50 = 250`. Guarda `orderId` y `orderTotal` en el environment. |
+| Crear pedido válido | `201 Created`, header `Location` → `/orders/{id}`, tiempo < 1 s, respuesta JSON, **esquema** del body, y **valores**: `id = 1`, `estado = "Pendiente"`, `total = 2×100 + 1×50 = 250`. Guarda `orderId` y `orderTotal` en el environment. |
 | Crear segundo pedido | El `id` es `orderId + 1` (usa la variable guardada) y el total con decimales `3 × 19.99 = 59.97`. Guarda `secondOrderId`. |
+| Obtener pedido por id | `200` y que devuelva el mismo pedido que se creó (id, total, estado). |
 | Listar pedidos | Hay 2 pedidos, y los ids/total guardados antes aparecen en la lista. |
 
 ### 2. Casos negativos
@@ -47,14 +48,20 @@ Todos esperan `400` y, cuando es error de negocio, el mensaje exacto que devuelv
 | Precio = 0 / negativo | El precio debe ser > 0. |
 | JSON mal formado | ASP.NET lo rechaza solo, antes de llegar al servicio. |
 | Cantidad como texto | No se puede convertir a `int`; ASP.NET responde `400`. |
-| Pedido rechazado no se guarda | Después de todos los errores, el listado sigue con 2 pedidos. |
+| El cliente no puede fijar id/estado/total | Se manda `id: 999`, `estado: "Pagado"`, `total: 1`: el servidor los ignora (prueba de *mass assignment*). |
+| Pedido rechazado no se guarda | Después de todos los errores, el listado sigue con 3 pedidos (los 2 del flujo + el de mass assignment). |
 
 ### 3. Rutas inexistentes
 
 | Request | Esperado |
 |---|---|
-| `GET /orders/{id}` y `GET /orders/999` | `404`: la API todavía no tiene endpoint por id, así que se prueba el 404 de ruta inexistente. |
+| `GET /orders/999` | `404` con body `{"error": "No existe el pedido 999."}`. |
+| `GET /orders/abc` | `404`: la ruta exige id entero (`{id:int}`), con texto no matchea ninguna ruta. |
 | `DELETE /orders` | `405`: la ruta existe pero no acepta ese método. |
+
+## En CI
+
+El job `api-tests` (en `.github/workflows/ci.yml`) hace: compilar → levantar la API en segundo plano → *health check* con reintentos (no corre tests contra una API que todavía arranca) → `newman run` con reporte `cli` y `junit` → subir `newman-results/` y `api.log` como artifact (también si falla, para poder diagnosticar). Si un test falla, Newman sale con código ≠ 0 y el job queda en rojo. Como la API arranca limpia en cada corrida, el orden y el estado vacío inicial están garantizados.
 
 ## Conceptos clave (para explicar en una entrevista)
 
