@@ -63,7 +63,7 @@ Todos esperan `400` y, cuando es error de negocio, el mensaje exacto que devuelv
 
 El job `api-tests` (en `.github/workflows/ci.yml`) hace: compilar → levantar la API en segundo plano → *health check* con reintentos (no corre tests contra una API que todavía arranca) → `newman run` con reporte `cli` y `junit` → subir `newman-results/` y `api.log` como artifact (también si falla, para poder diagnosticar). Si un test falla, Newman sale con código ≠ 0 y el job queda en rojo. Como la API arranca limpia en cada corrida, el orden y el estado vacío inicial están garantizados.
 
-## Conceptos clave (para explicar en una entrevista)
+## Conceptos de Postman usados
 
 - **Collection**: un conjunto ordenado de requests guardado en un JSON. Al estar en el repo, se versiona y se revisa como cualquier código.
 - **Environment**: un set de variables por entorno. Acá `baseUrl` es `http://localhost:5285`; para probar contra staging se cambia el environment, no los requests. Se usa con `{{baseUrl}}`.
