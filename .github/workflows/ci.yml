@@ -16,6 +16,45 @@ jobs:
       - name: Tests
         run: dotnet test OrderSolution.slnx --logger "console;verbosity=normal"
 
+  api-tests:
+    name: Tests de API (Newman)
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compilar la API
+        run: dotnet build OrderApi/OrderApi.csproj -c Release
+      - name: Levantar la API en segundo plano
+        env:
+          ASPNETCORE_URLS: http://localhost:5285
+        run: |
+          nohup dotnet OrderApi/bin/Release/net10.0/OrderApi.dll > api.log 2>&1 &
+          # Esperar hasta 30 s a que responda (evita correr tests contra una API que todavia arranca)
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:5285/orders > /dev/null && exit 0
+            sleep 1
+          done
+          echo "La API no arranco a tiempo"; cat api.log; exit 1
+      - name: Correr la coleccion de Postman con Newman
+        run: |
+          npx --yes newman@6 run postman/OrderApi.postman_collection.json \
+            -e postman/local.postman_environment.json \
+            -r cli,junit --reporter-junit-export newman-results/junit.xml
+      - name: Guardar reporte y log de la API
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-report
+          path: |
+            newman-results/
+            api.log
+
   mutation:
     name: Mutation testing (Stryker)
     runs-on: ubuntu-latest

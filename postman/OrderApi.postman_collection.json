@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Order API",
-    "description": "Tests de la Order API (GET/POST /orders). Correr con la API recien iniciada (los datos viven en memoria). Ver docs/POSTMAN.md.",
+    "description": "Tests de la Order API (GET/POST /orders, GET /orders/{id}). Correr con la API recien iniciada (los datos viven en memoria). Ver docs/POSTMAN.md.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -69,9 +69,11 @@
                   "    }",
                   "  }",
                   "};",
-                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
                   "pm.test('La respuesta es JSON', () => pm.response.to.be.json);",
                   "pm.test('El body cumple el esquema', () => pm.response.to.have.jsonSchema(schemaOrden));",
+                  "pm.test('Responde en menos de 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+                  "pm.test('Header Location apunta a /orders/{id}', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/orders/' + pm.response.json().id + '$')));",
                   "const orden = pm.response.json();",
                   "pm.test('Valores: id 1, estado Pendiente, total 2x100 + 1x50 = 250', () => {",
                   "  pm.expect(orden.id).to.eql(1);",
@@ -119,7 +121,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
                   "const orden = pm.response.json();",
                   "pm.test('El id es el anterior + 1', () => {",
                   "  const idAnterior = Number(pm.environment.get('orderId'));",
@@ -151,6 +153,42 @@
               ],
               "path": [
                 "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener pedido por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Content-Type es JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const o = pm.response.json();",
+                  "pm.test('Devuelve el mismo pedido que se creo', () => {",
+                  "  pm.expect(o.id).to.eql(Number(pm.environment.get('orderId')));",
+                  "  pm.expect(o.total).to.eql(Number(pm.environment.get('orderTotal')));",
+                  "  pm.expect(o.estado).to.eql('Pendiente');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "Lee por id el primer pedido creado y verifica que coincide con lo guardado.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
               ]
             }
           }
@@ -522,6 +560,50 @@
           }
         },
         {
+          "name": "El cliente no puede fijar id, estado ni total",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const o = pm.response.json();",
+                  "pm.test('Id, estado y total los decide el servidor, no el cliente', () => {",
+                  "  pm.expect(o.id).to.not.eql(999);",
+                  "  pm.expect(o.estado).to.eql('Pendiente');",
+                  "  pm.expect(o.total).to.eql(10);",
+                  "});",
+                  "pm.environment.set('thirdOrderId', o.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Mass assignment: se manda id/estado/total falsos y se espera que se ignoren.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 999,\n  \"estado\": \"Pagado\",\n  \"total\": 1,\n  \"items\": [{\"nombreProducto\": \"X\", \"cantidad\": 1, \"precio\": 10}]\n}"
+            }
+          }
+        },
+        {
           "name": "Pedido rechazado no se guarda",
           "event": [
             {
@@ -530,8 +612,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('Siguen siendo 2 pedidos (los rechazados no se guardaron)', () => {",
-                  "  pm.expect(pm.response.json()).to.have.lengthOf(2);",
+                  "pm.test('Siguen siendo 3 pedidos (los rechazados no se guardaron)', () => {",
+                  "  pm.expect(pm.response.json()).to.have.lengthOf(3);",
                   "});"
                 ]
               }
@@ -558,43 +640,15 @@
       "name": "3. Rutas inexistentes",
       "item": [
         {
-          "name": "GET /orders/{id} no existe (404)",
+          "name": "GET /orders/999 (404 con mensaje de error)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "description": "La API no tiene endpoint por id: devuelve 404.",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/orders/{{orderId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders",
-                "{{orderId}}"
-              ]
-            }
-          }
-        },
-        {
-          "name": "GET /orders/999 (404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+                  "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('Body con mensaje de error', () => pm.expect(pm.response.json().error).to.eql('No existe el pedido 999.'));"
                 ]
               }
             }
@@ -611,6 +665,35 @@
               "path": [
                 "orders",
                 "999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /orders/abc (404: id no es entero)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "La ruta exige id entero ({id:int}); con texto no matchea ninguna ruta.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "abc"
               ]
             }
           }
