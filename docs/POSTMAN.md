@@ -56,7 +56,7 @@ Todos esperan `400` y, cuando es error de negocio, el mensaje exacto que devuelv
 | `GET /orders/{id}` y `GET /orders/999` | `404`: la API todavía no tiene endpoint por id, así que se prueba el 404 de ruta inexistente. |
 | `DELETE /orders` | `405`: la ruta existe pero no acepta ese método. |
 
-## Conceptos clave (para explicar en una entrevista)
+## Conceptos de Postman usados
 
 - **Collection**: un conjunto ordenado de requests guardado en un JSON. Al estar en el repo, se versiona y se revisa como cualquier código.
 - **Environment**: un set de variables por entorno. Acá `baseUrl` es `http://localhost:5285`; para probar contra staging se cambia el environment, no los requests. Se usa con `{{baseUrl}}`.
